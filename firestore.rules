@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidBlueprintAt(data) {
+      return data.keys().hasAll(['userId', 'name', 'idea', 'data', 'generatedCode', 'createdAt', 'updatedAt']) 
+             && data.keys().size() == 7
+             && data.userId == request.auth.uid
+             && data.name is string && data.name.size() <= 200
+             && data.idea is string && data.idea.size() <= 5000
+             && data.generatedCode is string;
+    }
+
+    function isValidBlueprint(data) {
+      return isValidBlueprintAt(data)
+             && data.createdAt == request.time
+             && data.updatedAt == request.time;
+    }
+
+    function isBlueprintUpdateValid(incoming, existing) {
+      return incoming.userId == existing.userId
+             && incoming.createdAt == existing.createdAt
+             && incoming.name == existing.name
+             && incoming.updatedAt == request.time;
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll(['userId', 'title', 'prompt', 'createdAt'])
+             && data.keys().size() == 4
+             && data.userId == request.auth.uid
+             && data.title is string
+             && data.title.size() <= 100
+             && data.prompt is string
+             && data.prompt.size() <= 2000
+             && data.createdAt == request.time;
+    }
+
+    function isValidReusableComponent(data) {
+      return data.keys().hasAll(['userId', 'name', 'documentation', 'code', 'test', 'createdAt'])
+             && data.keys().size() == 6
+             && data.userId == request.auth.uid
+             && data.name is string
+             && data.name.size() <= 100
+             && data.documentation is string
+             && data.code is string
+             && data.createdAt == request.time;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['message', 'rating', 'createdAt'])
+             && (data.keys().size() == 3 || (data.keys().hasAny(['userId', 'contactInfo']) && data.keys().size() <= 6))
+             && data.message is string && data.message.size() <= 5000
+             && data.rating is number && data.rating >= 1 && data.rating <= 5
+             && (!data.keys().hasAll(['userId']) || data.userId == request.auth.uid)
+             && (!data.keys().hasAll(['contactInfo']) || (data.contactInfo is string && data.contactInfo.size() <= 200))
+             && data.createdAt == request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['userId', 'amount', 'status', 'type', 'createdAt'])
+             && data.keys().size() == 5
+             && data.userId is string
+             && data.amount is number
+             && data.status in ['pending', 'completed', 'failed']
+             && data.type is string
+             && data.createdAt == request.time;
+    }
+
+    // Blueprints collection
+    match /blueprints/{blueprintId} {
+      allow create: if isSignedIn() 
+                    && isValidBlueprint(request.resource.data);
+      
+      allow list, get: if isSignedIn() 
+                       && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow delete: if isSignedIn() 
+                       && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow update: if isSignedIn()
+                       && (resource.data.userId == request.auth.uid || isAdmin())
+                       && isBlueprintUpdateValid(request.resource.data, resource.data)
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['idea', 'data', 'generatedCode', 'updatedAt']);
+    }
+
+    // User Templates collection
+    match /user_templates/{templateId} {
+      allow create: if isSignedIn() 
+                    && isValidTemplate(request.resource.data);
+      
+      allow list, get: if isSignedIn() 
+                       && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow delete: if isSignedIn() 
+                       && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow update: if false;
+    }
+
+    // Reusable Components collection
+    match /reusable_components/{componentId} {
+      allow create: if isSignedIn() 
+                    && isValidReusableComponent(request.resource.data);
+      
+      allow list, get: if isSignedIn() 
+                       && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow delete: if isSignedIn() 
+                       && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow update: if false;
+    }
+
+    // Feedback collection
+    match /feedback/{feedbackId} {
+      allow create: if isValidFeedback(request.resource.data);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Transactions collection
+    match /transactions/{transactionId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidTransaction(request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow write: if isOwner(userId);
+      allow list: if isAdmin();
+    }
+  }
+}

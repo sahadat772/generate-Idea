@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    @apply antialiased overflow-x-hidden;
+  }
+}
+
+/* Custom layout for React Flow nodes - inherited from parent theme where possible */
+.react-flow__handle {
+  @apply bg-indigo-500 border-2 border-white/20;
+  width: 8px !important;
+  height: 8px !important;
+}
+
+.react-flow__edge-path {
+  @apply stroke-indigo-500/50 stroke-[2];
+}
+
+/* High Contrast Adjustments */
+.high-contrast .react-flow__node {
+  @apply bg-black border-[#0f0] text-[#0f0] rounded-none border-2;
+}
+.high-contrast .react-flow__edge-path {
+  @apply stroke-[#0f0] stroke-[3];
+}
+.high-contrast .react-flow__handle {
+  @apply bg-[#0f0] border-black border-2;
+}
+
+

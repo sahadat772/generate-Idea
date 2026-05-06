@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "blueprint": {
+      "title": "Blueprint",
+      "description": "A saved system design blueprint",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner of the blueprint" },
+        "name": { "type": "string", "description": "Name provided by the user" },
+        "idea": { "type": "string" },
+        "data": { "type": "object" },
+        "generatedCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "idea", "data", "generatedCode", "createdAt"]
+    },
+    "user_template": {
+      "title": "User Template",
+      "description": "A custom reusable architectural pattern",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "prompt", "createdAt"]
+    },
+    "reusable_component": {
+      "title": "Reusable Component",
+      "description": "A component saved for reuse across projects",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "documentation": { "type": "string" },
+        "code": { "type": "string" },
+        "test": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "documentation", "code", "createdAt"]
+    },
+    "feedback": {
+      "title": "User Feedback",
+      "description": "User submitted feedback about the application",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user who submitted feedback (optional if anonymous)" },
+        "message": { "type": "string", "description": "The feedback message text" },
+        "rating": { "type": "number", "description": "Rating from 1 to 5" },
+        "contactInfo": { "type": "string", "description": "Email or phone provided by the user" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of submission" }
+      },
+      "required": ["message", "rating", "createdAt"]
+    }
+  },
+  "firestore": {
+    "blueprints/{blueprintId}": {
+      "schema": "blueprint",
+      "description": "Collection of saved blueprints"
+    },
+    "user_templates/{templateId}": {
+      "schema": "user_template",
+      "description": "Custom templates created by users"
+    },
+    "reusable_components/{componentId}": {
+      "schema": "reusable_component",
+      "description": "Library of reusable UI components"
+    },
+    "feedback/{feedbackId}": {
+      "schema": "feedback",
+      "description": "User feedback submissions"
+    }
+  }
+}
